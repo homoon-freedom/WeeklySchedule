@@ -121,7 +121,7 @@ function syncLeaveStatusBadge() {
   leaveStatusBadge.style.display = "inline-flex";
 }
 
-clearLeaveBadgeBtn.addEventListener("click", () => {
+clearLeaveBadgeBtn?.addEventListener("click", () => {
   const wasFullLeave = Boolean(modalLeaveType && !/\((?:AM|PM)\)/i.test(modalLeaveType));
   modalLeaveType = "";
   if (wasFullLeave && isLeaveTaskText(taskInputEl.value)) {
@@ -137,7 +137,7 @@ function autoResizeTaskInput() {
   const nextH = Math.max(62, taskInputEl.scrollHeight);
   taskInputEl.style.height = `${nextH}px`;
 }
-taskInputEl.addEventListener("input", autoResizeTaskInput);
+taskInputEl?.addEventListener("input", autoResizeTaskInput);
 
 const cellTooltipEl = (() => {
   const el = document.createElement("div");
@@ -303,6 +303,9 @@ function renderCellContent(cell, entry, { engName, ymd, isColHoliday, hol, isWee
     const payload = buildSchedulePayload({ wbs: copiedSchedule.wbs || "", projDesc: copiedSchedule.projectName || "", workNote: copiedSchedule.workNote ?? copiedSchedule.task ?? "", loc: copiedSchedule.loc || "", vehicle: copiedSchedule.vehicle || "", trip: Boolean(copiedSchedule.trip), leaveType: copiedSchedule.leaveType || "" });
     await applyScheduleToTargets([engName], [ymd], payload);
     await syncPersonJsonSilently([engName]);
+    if (typeof isSupabaseAutoSyncEnabled === "function" && isSupabaseAutoSyncEnabled()) {
+      await syncCurrentStateToSupabase({ silent: true });
+    }
     await loadAndRender();
   });
 
@@ -313,6 +316,9 @@ function renderCellContent(cell, entry, { engName, ymd, isColHoliday, hol, isWee
   cDelBtn.addEventListener("click", async () => {
     await applyScheduleToTargets([engName], [ymd], null);
     await syncPersonJsonSilently([engName]);
+    if (typeof isSupabaseAutoSyncEnabled === "function" && isSupabaseAutoSyncEnabled()) {
+      await syncCurrentStateToSupabase({ silent: true });
+    }
     await loadAndRender();
   });
 
@@ -373,7 +379,7 @@ function renderCellContent(cell, entry, { engName, ymd, isColHoliday, hol, isWee
 
 function syncClipboardButtons() {
   const hasClip = Boolean(copiedSchedule);
-  pasteBtn.disabled = !hasClip;
+  if (pasteBtn) pasteBtn.disabled = !hasClip;
   document.querySelectorAll(".cell-action-btn.paste-btn").forEach((btn) => { btn.disabled = !hasClip; });
 }
 function syncTripQuickBtn() {
@@ -385,9 +391,10 @@ function applyZoomScale(nextScale) {
   localStorage.setItem(ZOOM_KEY, String(zoomScale));
   const isMobile = document.body.dataset.viewMode === "mobile";
   const wrap = document.getElementById("pageWrap");
-  wrap.style.zoom = isMobile ? "1" : String(zoomScale);
+  if (wrap) wrap.style.zoom = isMobile ? "1" : String(zoomScale);
   document.querySelectorAll(".modal").forEach((m) => { m.style.zoom = isMobile ? "1" : String(zoomScale); });
-  document.getElementById("zoomLabel").textContent = `${Math.round(zoomScale * 100)}%`;
+  const zoomLabel = document.getElementById("zoomLabel");
+  if (zoomLabel) zoomLabel.textContent = `${Math.round(zoomScale * 100)}%`;
   requestAnimationFrame(syncRowEqualHeights);
 }
 document.getElementById("zoomOutBtn").onclick = () => applyZoomScale(zoomScale - 0.05);
@@ -447,6 +454,109 @@ function getCipType(entry) {
 }
 function hasEntryContent(entry) { return Boolean(entry && ((entry.task || "").trim() || (entry.wbs || "").trim() || (entry.loc || "").trim() || (entry.vehicle || "").trim() || (entry.leaveType || "").trim() || entry.trip)); }
 function getCustomHolidayLabel(ymd) { return (weekData._holidays && weekData._holidays[ymd]) || ""; }
+
+const hpBackdrop = document.getElementById("holidayPopoverBackdrop");
+const hpBox = document.getElementById("holidayPopover");
+const hpInput = document.getElementById("holidayPopoverInput");
+
+function closeHolidayPopover() {
+  activeHolidayYMD = null;
+  hpBackdrop?.classList.remove("open");
+  hpBox?.classList.remove("open");
+}
+
+function openHolidayPopover(ymd, anchorEl) {
+  activeHolidayYMD = ymd;
+  hpInput.value = getCustomHolidayLabel(ymd) || "Holiday";
+  const rect = anchorEl.getBoundingClientRect();
+  hpBox.style.left = `${Math.min(window.innerWidth - 492, Math.max(12, rect.right - 480))}px`;
+  hpBox.style.top = `${Math.min(window.innerHeight - 80, rect.bottom + 8)}px`;
+  hpBackdrop.classList.add("open");
+  hpBox.classList.add("open");
+  requestAnimationFrame(() => { hpInput.focus(); hpInput.select(); });
+}
+
+document.getElementById("holidayPopoverOk")?.addEventListener("click", async () => {
+  if (!activeHolidayYMD) return;
+  if (!weekData._holidays) weekData._holidays = {};
+  const label = hpInput.value.trim();
+  if (!label) delete weekData._holidays[activeHolidayYMD];
+  else weekData._holidays[activeHolidayYMD] = label;
+  closeHolidayPopover();
+  await saveWeekToDB(toYMD(currentMonday), weekData);
+  await syncPersonJsonSilently(engineers.map((e) => e.name));
+  await loadAndRender();
+});
+document.getElementById("holidayPopoverCancel")?.addEventListener("click", closeHolidayPopover);
+document.getElementById("holidayPopoverClear")?.addEventListener("click", async () => {
+  if (!activeHolidayYMD) return;
+  if (weekData._holidays) delete weekData._holidays[activeHolidayYMD];
+  closeHolidayPopover();
+  await saveWeekToDB(toYMD(currentMonday), weekData);
+  await syncPersonJsonSilently(engineers.map((e) => e.name));
+  await loadAndRender();
+});
+hpBackdrop?.addEventListener("click", closeHolidayPopover);
+
+function renderScheduleHeaderDays(days, todayYMD) {
+  const dayEn = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+  const theadRow = document.getElementById("theadRow");
+  theadRow.innerHTML = `<th class="col-name">Name</th>`;
+
+  days.forEach((d, idx) => {
+    const ymd = toYMD(d);
+    const hol = HOLIDAYS_2027[ymd];
+    const colHolLabel = getCustomHolidayLabel(ymd);
+    const colHol = Boolean(colHolLabel);
+    const displayHol = colHolLabel || hol || "";
+    const isToday = ymd === todayYMD;
+
+    const th = document.createElement("th");
+    if (idx === 5) th.classList.add("is-sat");
+    if (idx === 6) th.classList.add("is-sun");
+    if (hol) th.classList.add("is-hol");
+    if (colHol) th.classList.add("is-col-holiday");
+    if (isToday) th.classList.add("is-today");
+
+    const wrap = document.createElement("div");
+    wrap.className = "th-day-wrap";
+
+    const top = document.createElement("div");
+    top.className = "th-day-top";
+    const dateSpan = document.createElement("span");
+    dateSpan.textContent = `${d.getMonth() + 1}/${d.getDate()}(${dayEn[idx]})`;
+    top.appendChild(dateSpan);
+
+    if (isToday) {
+      const todayDot = document.createElement("span");
+      todayDot.className = "today-dot";
+      todayDot.textContent = "오늘";
+      top.appendChild(todayDot);
+    }
+    wrap.appendChild(top);
+
+    if (displayHol) {
+      const tag = document.createElement("span");
+      tag.className = "th-hol-tag";
+      tag.textContent = displayHol;
+      wrap.appendChild(tag);
+    }
+
+    const holBtn = document.createElement("button");
+    holBtn.type = "button";
+    holBtn.className = `holiday-toggle-btn${colHol ? " active" : ""}`;
+    holBtn.title = "휴일 설정";
+    holBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>`;
+    holBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openHolidayPopover(ymd, holBtn);
+    });
+    wrap.appendChild(holBtn);
+
+    th.appendChild(wrap);
+    theadRow.appendChild(th);
+  });
+}
 
 function renderMobileCards() {
   const listEl = document.getElementById("mobileCardList");
@@ -520,33 +630,13 @@ async function loadAndRender() {
   syncMobileFilterSelects();
 
   const days = Array.from({ length: 7 }, (_, i) => addDays(currentMonday, i));
-  const dayEn = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
   const isoW = String(getISOWeek(currentMonday)).padStart(2, "0");
 
   document.getElementById("navDateText").textContent = `${currentMonday.getFullYear()}년 ${currentMonday.getMonth() + 1}월 ${currentMonday.getDate()}일 (월)`;
   document.getElementById("weekChipLabel").textContent = `${currentMonday.getFullYear()}년 ${currentMonday.getMonth() + 1}월 ${getWeekOfMonth(currentMonday)}주차 (W${isoW})`;
   document.getElementById("weekRangeLabel").textContent = `(${days[0].getMonth() + 1}/${days[0].getDate()} ~ ${days[6].getMonth() + 1}/${days[6].getDate()})`;
 
-  const theadRow = document.getElementById("theadRow");
-  theadRow.innerHTML = `<th class="col-name">Name</th>`;
-  days.forEach((d, idx) => {
-    const ymd = toYMD(d);
-    const hol = HOLIDAYS_2027[ymd];
-    const colHolLabel = getCustomHolidayLabel(ymd);
-    const colHol = Boolean(colHolLabel);
-    const displayHol = colHolLabel || hol || "";
-    const isToday = ymd === todayYMD;
-    const th = document.createElement("th");
-    if (idx === 5) th.classList.add("is-sat");
-    if (idx === 6) th.classList.add("is-sun");
-    if (hol) th.classList.add("is-hol");
-    if (colHol) th.classList.add("is-col-holiday");
-    if (isToday) th.classList.add("is-today");
-    const wrap = document.createElement("div");
-    wrap.className = "th-day-wrap";
-    wrap.innerHTML = `<div class="th-day-top"><span>${d.getMonth() + 1}/${d.getDate()}(${dayEn[idx]})</span>${isToday ? '<span class="today-dot">오늘</span>' : ""}</div>${displayHol ? `<span class="th-hol-tag">${displayHol}</span>` : ""}`;
-    theadRow.appendChild(th);
-  });
+  renderScheduleHeaderDays(days, todayYMD);
 
   const tbody = document.getElementById("tbodyRows");
   tbody.innerHTML = "";
@@ -646,11 +736,102 @@ document.getElementById("weekPickerBtn").onclick = (e) => {
   e.stopPropagation();
   openCalendarPopover({ anchorBtn: document.getElementById("weekPickerBtn"), initialYMD: toYMD(currentMonday), onSelect: (ymd) => { currentMonday = alignMonday(parseYMD(ymd)); loadAndRender(); } });
 };
-document.getElementById("openSettingsBtn").onclick = () => document.getElementById("settingsModal").classList.add("open");
+
+const backupPanel = document.getElementById("backupPanel");
+const toggleBackupPanelBtn = document.getElementById("toggleBackupPanelBtn");
+const backupPanelArrow = document.getElementById("backupPanelArrow");
+
+function setBackupPanelOpen(isOpen) {
+  if (!backupPanel || !toggleBackupPanelBtn) return;
+  backupPanel.classList.toggle("open", isOpen);
+  toggleBackupPanelBtn.setAttribute("aria-expanded", String(isOpen));
+  if (backupPanelArrow) backupPanelArrow.textContent = isOpen ? "▴" : "▾";
+}
+
+toggleBackupPanelBtn?.addEventListener("click", () => {
+  setBackupPanelOpen(!backupPanel.classList.contains("open"));
+});
+
+document.getElementById("openSettingsBtn").onclick = () => {
+  const conf = JSON.parse(localStorage.getItem(SB_CONF_KEY) || "{}");
+  const sbUrl = document.getElementById("sbUrl");
+  const sbKey = document.getElementById("sbKey");
+  const sbTable = document.getElementById("sbTable");
+  if (sbUrl) sbUrl.value = conf.url || "";
+  if (sbKey) sbKey.value = conf.key || "";
+  if (sbTable) sbTable.value = conf.table || "engineer_weekly_schedules";
+  setBackupPanelOpen(false);
+  if (typeof bindSupabaseBackupUI === "function") bindSupabaseBackupUI();
+  if (typeof renderEngList === "function") renderEngList();
+  document.getElementById("settingsModal").classList.add("open");
+};
 document.getElementById("closeSettingsModal").onclick = () => document.getElementById("settingsModal").classList.remove("open");
 document.getElementById("closeCellModal").onclick = () => document.getElementById("cellModal").classList.remove("open");
 document.getElementById("closeMonthModal").onclick = () => document.getElementById("monthModal").classList.remove("open");
 document.getElementById("closeCsvModal").onclick = () => document.getElementById("csvModal").classList.remove("open");
+
+document.getElementById("saveAllPersonJsonBtn")?.addEventListener("click", async () => {
+  if (typeof saveAllPersonJsonFiles === "function") await saveAllPersonJsonFiles();
+});
+document.getElementById("resetFolderHandleBtn")?.addEventListener("click", async () => {
+  if (typeof clearSavedJsonDirHandle === "function") {
+    await clearSavedJsonDirHandle();
+    alert("저장 폴더 연결을 초기화했습니다.");
+  }
+});
+document.getElementById("reconnectFolderBtn")?.addEventListener("click", async () => {
+  if (typeof ensureJsonDirHandle === "function") await ensureJsonDirHandle(true, true);
+});
+document.getElementById("loadAllPersonJsonBtn")?.addEventListener("click", async () => {
+  const rootHandle = typeof ensureJsonDirHandle === "function" ? await ensureJsonDirHandle(true) : null;
+  if (!rootHandle) {
+    document.getElementById("importFileInput")?.click();
+    return;
+  }
+  try {
+    const targetDir = await getTargetJsonDir(rootHandle, false);
+    let count = 0;
+    for await (const [name, entry] of targetDir.entries()) {
+      if (entry.kind === "file" && name.endsWith(".json")) {
+        await applyPersonPayload(JSON.parse(await (await entry.getFile()).text()));
+        count++;
+      }
+    }
+    await setMeta("engineers", engineers);
+    await loadAndRender();
+    alert(`${count}명 인원의 ${rootHandle.name}/${JSON_SUBFOLDER}/이름.json을 불러왔습니다.`);
+  } catch (err) {
+    console.error(err);
+    alert(`${rootHandle.name}/${JSON_SUBFOLDER} 폴더를 찾을 수 없거나 읽기에 실패했습니다.`);
+  }
+});
+document.getElementById("exportJsonBtn")?.addEventListener("click", async () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify({ engineers, weeks: await getAllWeeksFromDB() }, null, 2)], { type: "application/json" })
+  );
+  a.download = `kr-iapi-schedule-backup-${toYMD(new Date())}.json`;
+  a.click();
+});
+document.getElementById("importJsonBtn")?.addEventListener("click", () => {
+  document.getElementById("importFileInput")?.click();
+});
+document.getElementById("importFileInput")?.addEventListener("change", async (e) => {
+  for (const file of Array.from(e.target.files || [])) {
+    const parsed = JSON.parse(await file.text());
+    if (parsed.schedules) await applyPersonPayload(parsed);
+    else {
+      if (Array.isArray(parsed.engineers)) engineers = parsed.engineers.map(normalizeEngineerRecord);
+      for (const r of (Array.isArray(parsed) ? parsed : (parsed.weeks || []))) {
+        if (r.weekStart && r.data) await saveWeekToDB(r.weekStart, r.data);
+      }
+    }
+  }
+  await setMeta("engineers", engineers);
+  await loadAndRender();
+  alert("JSON 복원이 완료되었습니다.");
+  e.target.value = "";
+});
 
 function flashBtn(btn, cls = "copied") {
   if (!btn) return;
@@ -712,6 +893,9 @@ document.getElementById("saveCellBtn").onclick = async () => {
   });
   await applyScheduleToTargets([activeCell.name], [activeCell.ymd], payload);
   await syncPersonJsonSilently([activeCell.name]);
+  if (typeof isSupabaseAutoSyncEnabled === "function" && isSupabaseAutoSyncEnabled()) {
+    await syncCurrentStateToSupabase({ silent: true });
+  }
   document.getElementById("cellModal").classList.remove("open");
   await loadAndRender();
 };
@@ -727,5 +911,6 @@ document.getElementById("saveCellBtn").onclick = async () => {
     : structuredClone(DEFAULT_ENGINEERS).map(normalizeEngineerRecord);
   if (!Array.isArray(savedEng)) await setMeta("engineers", engineers);
   await autoLoadPersonJsonFiles();
+  if (typeof bindSupabaseBackupUI === "function") bindSupabaseBackupUI();
   await loadAndRender();
 })();
