@@ -58,6 +58,7 @@ body {
 .today-icon-only { display: none; }
 .mobile-filter-triple { display: none; }
 .mobile-card-list { display: none; }
+.mobile-settings-btn { display: none; }
 
 /* 커스텀 심플 툴팁 */
 .cell-custom-tooltip {
@@ -276,8 +277,17 @@ table.schedule tbody tr > td { height: 1px; }
 table.schedule thead th { position: sticky; top: 0; z-index: 15; background: var(--header-gray); padding: 11px 12px; text-align: center; vertical-align: middle; font-weight: 600; color: #1e293b; border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: var(--shadow-sm); }
 table.schedule thead th.col-name { width: 186px; text-align: center; vertical-align: middle; color: #000000; font-size: 16px; font-weight: 700; }
 
-.th-day-wrap { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 28px; }
-.th-day-top { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+table.schedule thead th .th-day-wrap,
+table.schedule thead th .th-day-top {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.th-day-wrap { position: relative; flex-direction: column; padding: 0 28px; }
+.th-day-top { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
 .th-hol-tag { display: inline-block; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: #000000; background: var(--leave-bg); border: 1px solid #eab308; border-radius: 6px; padding: 1px 8px; }
 .holiday-toggle-btn { position: absolute; top: 50%; right: -2px; transform: translateY(-50%); width: 26px; height: 26px; border: 1px solid var(--line-strong); background: #ffffff; color: #475569; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: all 0.12s ease; }
 .holiday-toggle-btn:hover, .holiday-toggle-btn.active { background: var(--leave-bg); border-color: #ca8a04; color: #000000; }
@@ -285,7 +295,7 @@ table.schedule thead th.col-name { width: 186px; text-align: center; vertical-al
 th.is-sat .th-day-top { color: var(--sat-ink); }
 th.is-sun .th-day-top, th.is-hol .th-day-top { color: var(--sun-ink); }
 th.is-col-holiday { background: var(--leave-bg) !important; }
-th.is-col-holiday .th-day-top { color: #000000; }
+table.schedule thead th.is-col-holiday .th-day-top { color: #0f172a !important; }
 th.is-today { border-color: var(--primary) !important; box-shadow: 0 0 0 1px var(--primary), var(--shadow-sm); }
 .today-dot { display: inline-flex; align-items: center; justify-content: center; background: var(--primary); color: #fff; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; }
 
@@ -332,7 +342,7 @@ body[data-view-mode="tablet"] table.schedule thead th.col-name,
 body[data-view-mode="tablet"] table.schedule tbody td.name-cell { position: sticky; left: 0; z-index: 12; width: 138px; min-width: 138px; }
 body[data-view-mode="tablet"] table.schedule thead th.col-name { z-index: 20; }
 
-/* ----- [모바일 모드] : 타이틀 배너 유지, 오늘 아이콘화, PL~설정 숨김, 필터 4단 드롭다운 ----- */
+/* ----- [모바일 모드] : 타이틀 배너 유지, 오늘 아이콘화, PL~설정 숨김, 필터 4단 드롭다운, 주차 옆 설정 버튼 ----- */
 body[data-view-mode="mobile"] {
   height: auto;
   min-height: 100vh;
@@ -377,6 +387,34 @@ body[data-view-mode="mobile"] #goTodayBtn {
 }
 
 body[data-view-mode="mobile"] .page-wrap { padding: 10px 10px 28px; }
+body[data-view-mode="mobile"] .section-badge-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+body[data-view-mode="mobile"] .title-group {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+body[data-view-mode="mobile"] .week-chip {
+  font-size: 13.5px;
+  padding: 5px 11px;
+  white-space: nowrap;
+}
+body[data-view-mode="mobile"] .week-range {
+  font-size: 13px;
+  white-space: nowrap;
+}
+body[data-view-mode="mobile"] .mobile-settings-btn {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
 body[data-view-mode="mobile"] #roleFilterGroup,
 body[data-view-mode="mobile"] #blFilterGroup,
 body[data-view-mode="mobile"] #teamFilterGroup,
