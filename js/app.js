@@ -765,6 +765,11 @@ document.getElementById("openSettingsBtn").onclick = () => {
   if (typeof renderEngList === "function") renderEngList();
   document.getElementById("settingsModal").classList.add("open");
 };
+
+document.getElementById("openSettingsBtnMobile")?.addEventListener("click", () => {
+  document.getElementById("openSettingsBtn")?.click();
+});
+
 document.getElementById("closeSettingsModal").onclick = () => document.getElementById("settingsModal").classList.remove("open");
 document.getElementById("closeCellModal").onclick = () => document.getElementById("cellModal").classList.remove("open");
 document.getElementById("closeMonthModal").onclick = () => document.getElementById("monthModal").classList.remove("open");
