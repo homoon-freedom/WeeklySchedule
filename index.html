@@ -2,15 +2,15 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>KR IAPI ENGINEER WEEKLY SCHEDULE (2027)</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="stylesheet" href="./css/styles.css" />
-      <!-- iOS 홈 화면 아이콘 (요청 경로 ./images/apple-touch-icon.png) -->
+  <!-- iOS 홈 화면 아이콘 (요청 경로 ./images/apple-touch-icon.png) -->
   <link rel="apple-touch-icon" sizes="180x180" href="./images/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="180x180" href="./images/apple-touch-icon.png">
 </head>
-<body>
+<body data-view-mode="pc">
   <header class="topbar">
     <div class="topbar-left">
       <div class="date-nav">
@@ -18,11 +18,20 @@
         <div class="date-display-wrap"><span id="navDateText">2027년 1월 4일 (월)</span></div>
         <button class="nav-icon-btn" id="nextWeekBtn">›</button>
       </div>
-      <button type="button" class="date-picker-btn circle-only" id="weekPickerBtn">
+      <button type="button" class="date-picker-btn circle-only" id="weekPickerBtn" aria-label="주간 날짜 선택">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
       </button>
-      <button class="pill-btn soft" id="goTodayBtn">오늘</button>
-      <button type="button" class="date-picker-btn circle-only" id="refreshBtn">
+      <button class="pill-btn soft" id="goTodayBtn" aria-label="오늘">
+        <span class="today-label-text">오늘</span>
+        <svg class="today-icon-only" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+          <circle cx="12" cy="15" r="2" fill="currentColor"></circle>
+        </svg>
+      </button>
+      <button type="button" class="date-picker-btn circle-only" id="refreshBtn" aria-label="새로고침">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <polyline points="23 4 23 10 17 10"></polyline>
           <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
@@ -37,6 +46,11 @@
 
     <div class="topbar-center">
       <span class="top-title-chip">AUPI OPERATION &amp; SALES WEEKLY SCHEDULE</span>
+      <div class="view-mode-switch" id="viewModeSwitch" role="group" aria-label="화면 모드 전환">
+        <button type="button" class="vm-btn" data-mode="mobile">모바일</button>
+        <button type="button" class="vm-btn" data-mode="tablet">태블릿</button>
+        <button type="button" class="vm-btn active" data-mode="pc">PC</button>
+      </div>
     </div>
 
     <div class="topbar-right">
@@ -83,9 +97,39 @@
         <button type="button" class="seg-btn" data-team="Common">Common</button>
       </div>
 
-      <div class="filter-card">
+      <div class="filter-card person-filter-card">
         <span class="filter-label">이름</span>
         <select class="filter-select" id="personSelect"><option value="ALL">전체 인원</option></select>
+      </div>
+
+      <!-- 모바일 전용: Team / BL / 구분 한 줄 3개 드롭다운 -->
+      <div class="mobile-filter-triple" id="mobileFilterTriple">
+        <label class="m-dd-wrap">
+          <span>Team</span>
+          <select id="mRoleSelect">
+            <option value="ALL">전체</option>
+            <option value="Operation">Operation</option>
+            <option value="Sales">Sales</option>
+          </select>
+        </label>
+        <label class="m-dd-wrap">
+          <span>BL</span>
+          <select id="mBlSelect">
+            <option value="ALL">전체</option>
+            <option value="M&PC">M&amp;PC</option>
+            <option value="PP&F">PP&amp;F</option>
+            <option value="M&M">M&amp;M</option>
+          </select>
+        </label>
+        <label class="m-dd-wrap">
+          <span>구분</span>
+          <select id="mTeamSelect">
+            <option value="ALL">전체</option>
+            <option value="Drive">Drive</option>
+            <option value="Automation">Automation</option>
+            <option value="Common">Common</option>
+          </select>
+        </label>
       </div>
     </div>
 
@@ -95,6 +139,8 @@
         <tbody id="tbodyRows"></tbody>
       </table>
     </section>
+
+    <section class="mobile-card-list" id="mobileCardList" aria-label="모바일 주간 일정 카드 목록"></section>
   </main>
 
   <!-- Project List 모달 -->
