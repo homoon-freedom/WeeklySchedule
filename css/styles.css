@@ -298,7 +298,7 @@ body[data-view-mode="tablet"] table.schedule thead th.col-name,
 body[data-view-mode="tablet"] table.schedule tbody td.name-cell { position: sticky; left: 0; z-index: 12; width: 138px; min-width: 138px; }
 body[data-view-mode="tablet"] table.schedule thead th.col-name { z-index: 20; }
 
-/* ----- [모바일 모드] : 타이틀 최상단, 오늘 아이콘화, PL~설정 숨김, 필터 3단 드롭다운, 전체인원 숨김 ----- */
+/* ----- [모바일 모드] : 타이틀 하단 배경색, 오늘 아이콘화, PL~설정 숨김, 필터 4단 드롭다운 ----- */
 body[data-view-mode="mobile"] {
   height: auto;
   min-height: 100vh;
@@ -310,18 +310,25 @@ body[data-view-mode="mobile"] .topbar {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 10px 12px 0;
 }
 body[data-view-mode="mobile"] .topbar-center {
-  order: -1;
-  width: 100%;
-  justify-content: center;
+  order: 99;
+  width: calc(100% + 24px);
+  margin: 2px -12px 0;
+  background: #0f172a;
 }
 body[data-view-mode="mobile"] .top-title-chip {
-  font-size: 13.5px;
-  padding: 6px 14px;
-  white-space: normal;
-  text-align: center;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 8px 12px;
+  box-shadow: none;
 }
 body[data-view-mode="mobile"] .view-mode-switch { display: none; }
 body[data-view-mode="mobile"] .topbar-right { display: none; }
@@ -356,13 +363,13 @@ body[data-view-mode="mobile"] .filter-row {
 }
 body[data-view-mode="mobile"] .mobile-filter-triple {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 8px;
+  padding: 7px;
   box-shadow: var(--shadow-sm);
 }
 .m-dd-wrap {
@@ -380,9 +387,9 @@ body[data-view-mode="mobile"] .mobile-filter-triple {
 .m-dd-wrap > select {
   width: 100%;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
-  padding: 7px 6px;
+  padding: 6px 4px;
   border: 1px solid var(--line-strong);
   border-radius: 7px;
   background: var(--surface-soft);
