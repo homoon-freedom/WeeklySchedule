@@ -51,9 +51,28 @@ function syncMobileFilterSelects() {
   const rSel = document.getElementById("mRoleSelect");
   const bSel = document.getElementById("mBlSelect");
   const tSel = document.getElementById("mTeamSelect");
+  const pSel = document.getElementById("mPersonSelect");
+
   if (rSel) rSel.value = filterRole;
   if (bSel) bSel.value = filterBL;
   if (tSel) tSel.value = filterTeam;
+
+  if (pSel) {
+    const candidates = engineers.filter((e) =>
+      (filterRole === "ALL" || (e.role || "Operation") === filterRole) &&
+      (filterBL === "ALL" || e.bl === filterBL) &&
+      (filterTeam === "ALL" || e.team === filterTeam)
+    );
+    const validPerson = candidates.some((e) => e.name === filterPerson) ? filterPerson : "ALL";
+    pSel.innerHTML = `<option value="ALL">전체</option>`;
+    candidates.forEach((e) => {
+      const opt = document.createElement("option");
+      opt.value = e.name;
+      opt.textContent = e.name;
+      if (e.name === validPerson) opt.selected = true;
+      pSel.appendChild(opt);
+    });
+  }
 }
 
 function applyViewMode(mode, saveManual = false) {
@@ -606,6 +625,12 @@ document.getElementById("mBlSelect")?.addEventListener("change", (e) => {
 document.getElementById("mTeamSelect")?.addEventListener("change", (e) => {
   filterTeam = e.target.value;
   document.querySelectorAll("#teamFilterGroup .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.team === filterTeam));
+  loadAndRender();
+});
+document.getElementById("mPersonSelect")?.addEventListener("change", (e) => {
+  filterPerson = e.target.value;
+  const pcSel = document.getElementById("personSelect");
+  if (pcSel) pcSel.value = filterPerson;
   loadAndRender();
 });
 
